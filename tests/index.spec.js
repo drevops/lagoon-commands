@@ -656,6 +656,14 @@ test.describe('custom SSH key', () => {
     await expect(keygen).toContainText('deploy_plus_my-proj_lagoon_at_acme_com');
   });
 
+  test('ssh-keygen command generates an Ed25519 key', async ({ page }) => {
+    await page.locator('#s-custom-ssh').check();
+    await page.locator('#s-project').fill('my-proj');
+    await page.locator('#ssh-custom-block .collapsible-toggle').click();
+    const keygen = page.locator('#ssh-keygen-code');
+    await expect(keygen).toHaveText('ssh-keygen -t ed25519 -C "deploy_plus_my-proj_lagoon_at_acme_com" -f "~/.ssh/deploy_plus_my-proj_lagoon_at_acme_com" -N ""');
+  });
+
   test('ssh-keygen command updates when SSH key pattern changes', async ({ page }) => {
     await page.locator('#s-custom-ssh').check();
     await page.locator('#s-project').fill('my-proj');
