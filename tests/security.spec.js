@@ -215,11 +215,14 @@ test.describe('config import validation', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('content security policy', () => {
-  const scripts = [...SOURCE.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  // The page writes its only script tag as '<script>', so slicing on the exact
+  // markup returns the bytes the browser hashes.
+  const scripts = SOURCE.split('<script>').slice(1).map((part) => part.slice(0, part.indexOf('</script>')));
   const policy = (SOURCE.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/) || [])[1] || '';
 
   test('allows exactly the inline scripts in the page by hash', () => {
     expect(scripts.length).toBeGreaterThan(0);
+    expect(SOURCE.toLowerCase().split('<script').length - 1, 'Write every script tag as a plain <script>.').toBe(scripts.length);
     const allowed = [...policy.matchAll(/'(sha256-[^']+)'/g)].map((m) => m[1]).sort();
     const actual = scripts.map((s) => 'sha256-' + crypto.createHash('sha256').update(s).digest('base64')).sort();
     expect(allowed, 'Update the sha256 hash in the Content-Security-Policy meta tag.').toEqual(actual);
