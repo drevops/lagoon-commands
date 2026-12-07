@@ -1,4 +1,21 @@
-node_modules/
-test-results/
-playwright-report/
-.playwright-mcp/
+# To ignore OS temporary files use global .gitignore
+# https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files#configuring-ignored-files-for-all-repositories-on-your-computer
+
+/node_modules
+/yarn.lock
+
+# Code coverage and test logs.
+/.logs
+
+# Playwright output.
+/test-results
+/playwright-report
+/.playwright-mcp
+
+# Temporary AI agent and developer artifacts (plans, scratch output, reports).
+/.artifacts/
+
+# Claude Code settings are shared.
+!/.claude/
+# Claude Code fetches the project update skill on demand; do not commit it.
+/.claude/skills/update-consumer-scaffold/
