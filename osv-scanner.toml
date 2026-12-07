@@ -1,0 +1,10 @@
+# Accepted vulnerabilities, read by OSV-Scanner and the OpenSSF Scorecard
+# Vulnerabilities check. Each entry expires, so the finding returns if it is
+# not fixed by then.
+#
+# https://google.github.io/osv-scanner/configuration/
+
+[[IgnoredVulns]]
+id = "GHSA-3924-r96c-gp9w"
+effectiveUntil = 2026-12-14
+reason = "Low-severity cache-weighting issue in 'minimatch' 11.0.9, a dev-only lint dependency. The fix, 11.0.10, is younger than the 7-day release age that '.npmrc' enforces."

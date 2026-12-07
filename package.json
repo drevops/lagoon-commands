@@ -3,7 +3,7 @@
     "version": "0.3.2",
     "private": true,
     "description": "Single-page HTML application that generates ready-to-use Lagoon CLI commands with project-specific values pre-filled.",
-    "license": "ISC",
+    "license": "GPL-3.0-or-later",
     "author": {
         "name": "Alex Skrypnyk",
         "email": "alex@drevops.com",
@@ -31,7 +31,7 @@
     "devDependencies": {
         "@playwright/test": "^1.65.2",
         "eslint": "^10.1.0",
-        "eslint-plugin-html": "^8.1.4",
+        "eslint-plugin-html": "^8.2.1",
         "postcss-html": "^1.8.1",
         "stylelint": "^17.5.0",
         "stylelint-config-standard": "^40.0.0"
