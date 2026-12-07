@@ -142,6 +142,7 @@ test.describe('config import validation', () => {
     'global settings': { global: { prodBranch: 5, sshPattern: ['x'] } },
     'setup settings': { setup: { branchesCustom: 5, envLimit: 'x', prodEnv: {}, branches: { main: 'yes' } } },
     'inline parameters': { inlineParams: { 17: 'x', 18: { _envType: 'custom', _customBranch: 5 } } },
+    'inline booleans in text settings': { inlineParams: { 18: { _envType: 'custom', _customBranch: true } } },
     'saved projects': { project: 'x', projects: { x: { prodBranch: 5, sshKeyPattern: null } } },
   };
 
@@ -169,6 +170,28 @@ test.describe('config import validation', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test('keeps every value that the page itself saves across a reload', async ({ page }) => {
+    await page.locator('#s-project').fill('proj');
+    await page.locator('#s-prod-branch').fill('live');
+
+    const deployCard = page.locator('.cmd-group[data-group="deploy"] .cmd-card').first();
+    await deployCard.locator('.env-btn', { hasText: 'Custom' }).click();
+    await deployCard.locator('.env-custom-input').fill('feature/x');
+    await deployCard.getByLabel('Override database').check();
+
+    await page.locator('.cmd-card .inline-number').fill('8');
+    await page.locator('.cmd-card input[placeholder="(prod branch)"]').fill('prod-env');
+    await page.locator('.cmd-card input[id^="br-master-"]').check();
+    await page.locator('#save-settings-btn').click();
+    const before = await page.evaluate(() => JSON.stringify({ setup: state.setup, inline: state.inlineParams, prod: state.prodBranch }));
+
+    await page.reload();
+    const after = await page.evaluate(() => JSON.stringify({ setup: state.setup, inline: state.inlineParams, prod: state.prodBranch }));
+    expect(JSON.parse(after)).toEqual(JSON.parse(before));
+    expect(JSON.parse(after).setup).toMatchObject({ envLimit: 8, prodEnv: 'prod-env', branches: { master: true } });
+    expect(Object.values(JSON.parse(after).inline)).toContainEqual(expect.objectContaining({ _envType: 'custom', _customBranch: 'feature/x', _dbOverride: true }));
+  });
 
   for (const raw of ['[1, 2]', 'null', '"text"']) {
     test(`rejects ${raw} without writing it`, async ({ page }) => {
