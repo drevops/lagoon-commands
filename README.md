@@ -1,6 +1,27 @@
-# Lagoon Command Generator
+<p align="center">
+  <a href="" rel="noopener">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+    <img width=200px height=200px src="logo.svg" alt="lagoon-commands logo">
+  </picture></a>
+</p>
 
-[![Test](https://github.com/drevops/lagoon-commands/actions/workflows/test.yml/badge.svg)](https://github.com/drevops/lagoon-commands/actions/workflows/test.yml)
+<h1 align="center">Lagoon Command Generator</h1>
+
+<div align="center">
+
+[![GitHub Issues](https://img.shields.io/github/issues/drevops/lagoon-commands.svg)](https://github.com/drevops/lagoon-commands/issues)
+[![GitHub Pull Requests](https://img.shields.io/github/issues-pr/drevops/lagoon-commands.svg)](https://github.com/drevops/lagoon-commands/pulls)
+[![Test Node.js](https://github.com/drevops/lagoon-commands/actions/workflows/test-nodejs.yml/badge.svg)](https://github.com/drevops/lagoon-commands/actions/workflows/test-nodejs.yml)
+![GitHub release (latest by date)](https://img.shields.io/github/v/release/drevops/lagoon-commands)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/drevops/lagoon-commands/badge)](https://scorecard.dev/viewer/?uri=github.com/drevops/lagoon-commands)
+<!-- To show the OpenSSF Best Practices badge, register the project at https://www.bestpractices.dev, replace PROJECT_ID with its ID and move the badge out of this comment.
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/PROJECT_ID/badge)](https://www.bestpractices.dev/projects/PROJECT_ID)
+-->
+
+</div>
+
+---
 
 Single-page HTML application that generates ready-to-use Lagoon CLI commands
 with project-specific values pre-filled.
@@ -68,3 +89,11 @@ with all values substituted and ready to copy-paste.
 - Plain JavaScript, no frameworks
 - Playwright tests
 - ESLint + Stylelint
+
+## Security
+
+To report a vulnerability or verify a signed release, follow [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+To run the linters and tests, follow [CONTRIBUTING.md](CONTRIBUTING.md). To release a version, follow [RELEASING.md](RELEASING.md).
