@@ -164,7 +164,9 @@
     /* Inline config controls within cards */
     .cmd-inline-config { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-bottom: 0.6rem; align-items: center; }
     .checkbox-row { display: flex; align-items: center; gap: 0.5rem; }
-    .checkbox-row input[type="checkbox"] { width: auto; margin: 0; accent-color: #6366f1; }
+    .checkbox-row input[type="checkbox"], .checkbox-row input[type="radio"] { width: auto; margin: 0; accent-color: #6366f1; }
+    .key-type-selector { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-bottom: 0.5rem; }
+    .key-type-selector .key-type-hint { color: #64748b; }
     .checkbox-row label { margin-bottom: 0; cursor: pointer; font-size: 0.8rem; color: #94a3b8; }
     .inline-number {
       width: 60px; font-size: 0.8rem; padding: 0.2rem 0.5rem;
@@ -305,6 +307,7 @@
           Generate SSH deploy key
         </button>
         <div class="collapsible-body">
+          <div id="ssh-keygen-types" class="key-type-selector" role="radiogroup" aria-label="Key type"></div>
           <div style="position:relative">
             <pre id="ssh-keygen-code" style="background:#020617;border:1px solid #1e293b;border-radius:6px;padding:0.65rem 3rem 0.65rem 0.85rem;font-family:'JetBrains Mono','Fira Code','Cascadia Code',monospace;font-size:0.78rem;color:#7dd3fc;white-space:pre-wrap;word-break:break-all;line-height:1.5;margin:0"></pre>
             <button class="copy-btn" id="ssh-keygen-copy" style="position:absolute;right:0.4rem;top:0.4rem">Copy</button>
@@ -626,6 +629,12 @@ const COMMANDS = [
 // ─── State ─────────────────────────────────────────────────────────────────
 const DEFAULT_SSH_PATTERN = '$HOME/.ssh/deploy_plus_{PROJECT}_lagoon_at_acme_com';
 
+// The first entry is the default key type.
+const SSH_KEY_TYPES = [
+  { id: 'ed25519', label: 'Ed25519', hint: 'recommended', args: '-t ed25519' },
+  { id: 'rsa', label: 'RSA 4096', hint: 'Acquia', args: '-m PEM -t rsa -b 4096' }
+];
+
 const state = {
   project: '',
   sshKeyPattern: '',
@@ -635,6 +644,7 @@ const state = {
   prPrefix: '',
   sshPort: '',
   useCustomSsh: false,
+  sshKeyType: SSH_KEY_TYPES[0].id,
   searchQuery: '',
   activeTag: null,
   inlineParams: {},
@@ -1505,9 +1515,44 @@ function updateSshPreview() {
   var resolvedKey = resolveSshKey(project);
   previewEl.textContent = resolvedKey;
   if (copyIcon) copyIcon.style.display = 'inline';
-  var keyPath = resolvedKey.replace(/^\$HOME/, '~');
+  // The shell does not expand a quoted '~' and 'ssh-keygen -f' does not
+  // expand it either, but '$HOME' expands inside double quotes.
+  var keyPath = resolvedKey.startsWith('~/') ? '$HOME' + resolvedKey.slice(1) : resolvedKey;
   var keyBasename = keyPath.split('/').pop();
-  keygenEl.textContent = 'ssh-keygen -m PEM -t rsa -b 4096 -C "' + keyBasename + '" -f "' + keyPath + '" -N ""';
+  var keyType = SSH_KEY_TYPES.find(function(t) { return t.id === state.sshKeyType; }) || SSH_KEY_TYPES[0];
+  keygenEl.textContent = 'ssh-keygen ' + keyType.args + ' -C "' + keyBasename + '" -f "' + keyPath + '" -N ""';
+}
+
+function renderSshKeyTypes() {
+  var container = document.getElementById('ssh-keygen-types');
+  container.innerHTML = '';
+  SSH_KEY_TYPES.forEach(function(t) {
+    var row = document.createElement('div');
+    row.className = 'checkbox-row';
+
+    var input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'ssh-keygen-type';
+    input.id = 'ssh-keygen-type-' + t.id;
+    input.value = t.id;
+    input.checked = t.id === state.sshKeyType;
+    input.addEventListener('change', function() {
+      state.sshKeyType = t.id;
+      updateSshPreview();
+    });
+
+    var label = document.createElement('label');
+    label.htmlFor = input.id;
+    label.textContent = t.label + ' ';
+    var hint = document.createElement('span');
+    hint.className = 'key-type-hint';
+    hint.textContent = '(' + t.hint + ')';
+    label.appendChild(hint);
+
+    row.appendChild(input);
+    row.appendChild(label);
+    container.appendChild(row);
+  });
 }
 
 function bindSettingsInputs() {
@@ -1549,6 +1594,7 @@ function bindSettingsInputs() {
   projInput.addEventListener('focus', function() { showProjectDropdown(projInput.value); });
   projInput.addEventListener('input', function() { showProjectDropdown(projInput.value); });
   projInput.addEventListener('blur', function() { setTimeout(function() { projDropdown.classList.remove('open'); }, 150); });
+  renderSshKeyTypes();
   updateSshPreview();
 }
 

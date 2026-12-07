@@ -656,6 +656,45 @@ test.describe('custom SSH key', () => {
     await expect(keygen).toContainText('deploy_plus_my-proj_lagoon_at_acme_com');
   });
 
+  test('ssh-keygen command generates an Ed25519 key', async ({ page }) => {
+    await page.locator('#s-custom-ssh').check();
+    await page.locator('#s-project').fill('my-proj');
+    await page.locator('#ssh-custom-block .collapsible-toggle').click();
+    const keygen = page.locator('#ssh-keygen-code');
+    await expect(keygen).toHaveText('ssh-keygen -t ed25519 -C "deploy_plus_my-proj_lagoon_at_acme_com" -f "$HOME/.ssh/deploy_plus_my-proj_lagoon_at_acme_com" -N ""');
+  });
+
+  test('ssh-keygen key type defaults to Ed25519', async ({ page }) => {
+    await page.locator('#s-custom-ssh').check();
+    await page.locator('#ssh-custom-block .collapsible-toggle').click();
+    await expect(page.locator('input[name="ssh-keygen-type"]')).toHaveCount(2);
+    await expect(page.locator('#ssh-keygen-type-ed25519')).toBeChecked();
+    await expect(page.locator('#ssh-keygen-type-rsa')).not.toBeChecked();
+  });
+
+  test('ssh-keygen command switches between RSA and Ed25519 key types', async ({ page }) => {
+    await page.locator('#s-custom-ssh').check();
+    await page.locator('#s-project').fill('my-proj');
+    await page.locator('#ssh-custom-block .collapsible-toggle').click();
+    const keygen = page.locator('#ssh-keygen-code');
+
+    await page.locator('#ssh-keygen-type-rsa').check();
+    await expect(keygen).toHaveText('ssh-keygen -m PEM -t rsa -b 4096 -C "deploy_plus_my-proj_lagoon_at_acme_com" -f "$HOME/.ssh/deploy_plus_my-proj_lagoon_at_acme_com" -N ""');
+
+    await page.locator('#ssh-keygen-type-ed25519').check();
+    await expect(keygen).toHaveText('ssh-keygen -t ed25519 -C "deploy_plus_my-proj_lagoon_at_acme_com" -f "$HOME/.ssh/deploy_plus_my-proj_lagoon_at_acme_com" -N ""');
+  });
+
+  test('ssh-keygen command expands a leading tilde in the SSH key pattern to $HOME', async ({ page }) => {
+    await page.locator('#s-custom-ssh').check();
+    await page.locator('#s-project').fill('my-proj');
+    await page.locator('#s-ssh-pattern').fill('~/.ssh/{PROJECT}_key');
+    await page.locator('#ssh-custom-block .collapsible-toggle').click();
+    const keygen = page.locator('#ssh-keygen-code');
+    await expect(keygen).toContainText('-f "$HOME/.ssh/my-proj_key"');
+    await expect(keygen).toContainText('-C "my-proj_key"');
+  });
+
   test('ssh-keygen command updates when SSH key pattern changes', async ({ page }) => {
     await page.locator('#s-custom-ssh').check();
     await page.locator('#s-project').fill('my-proj');
