@@ -21,7 +21,7 @@
   },
   "homepage": "https://github.com/drevops/lagoon-commands#readme",
   "devDependencies": {
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "^1.65.2",
     "eslint": "^10.1.0",
     "eslint-plugin-html": "^8.1.4",
     "postcss-html": "^1.8.1",
