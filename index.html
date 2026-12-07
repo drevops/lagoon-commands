@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-BEo/lOZwlSXkhd7u9ZDvV/COCe9jERquglfdR+uQqNo='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Lagoon Command Generator</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/dark.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2.1.1/out/dark.min.css" integrity="sha384-cJBdsSYaB37lARFjqUmJVoGdRQaQndlSkVAOB0QSVMzFhBAQ6Aymcu3PIkS8CkWl" crossorigin="anonymous">
   <style>
     :root {
       --tag-auth: #6366f1;
@@ -302,7 +303,7 @@
         <label for="s-ssh-pattern">SSH Key Pattern <span style="color:#64748b;font-weight:normal">(use <code style="font-size:0.75rem;background:#1e293b;padding:0.05rem 0.3rem;border-radius:3px">{PROJECT}</code> as placeholder)</span></label>
         <input type="text" id="s-ssh-pattern" placeholder="$HOME/.ssh/deploy_plus_{PROJECT}_lagoon_at_acme_com" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
         <div style="font-size:0.75rem;color:#64748b;margin-top:0.2rem">Resolved: <span id="s-ssh-preview" style="color:#7dd3fc;font-family:monospace;cursor:pointer" title="Click to copy"></span><svg id="ssh-preview-copy-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:0.3rem;vertical-align:middle;cursor:pointer;display:none" title="Click to copy"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
-        <button class="collapsible-toggle" style="margin-top:0.3rem" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+        <button class="collapsible-toggle" style="margin-top:0.3rem">
           <span class="chevron"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
           Generate SSH deploy key
         </button>
@@ -375,7 +376,7 @@
     </div>
     <label for="g-ssh-pattern">Default SSH Key Pattern <span style="color:#64748b;font-weight:normal">(use <code style="font-size:0.75rem;background:#1e293b;padding:0.05rem 0.3rem;border-radius:3px">{PROJECT}</code> as placeholder)</span></label>
     <input type="text" id="g-ssh-pattern" placeholder="$HOME/.ssh/deploy_plus_{PROJECT}_lagoon_at_acme_com" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
-    <button class="collapsible-toggle" style="margin-top:1rem" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+    <button class="collapsible-toggle" style="margin-top:1rem">
       <span class="chevron"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
       Import / Export Configuration
     </button>
@@ -389,7 +390,7 @@
       <textarea id="config-import" rows="4" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:0.72rem;background:#020617;border:1px solid #1e293b;border-radius:6px;padding:0.5rem 0.65rem;color:#e2e8f0;resize:vertical" placeholder="Paste configuration JSON here..."></textarea>
       <button id="config-import-btn" style="margin-top:0.3rem;font-size:0.78rem;padding:0.35rem 0.75rem;background:#1e293b;border:1px solid #334155;border-radius:4px;color:#94a3b8;cursor:pointer">Import</button>
     </div>
-    <button class="collapsible-toggle" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+    <button class="collapsible-toggle">
       <span class="chevron"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
       Clear All Data
     </button>
@@ -687,15 +688,21 @@ function saveToLS() {
   lsSet('setup', state.setup);
 }
 
+// An imported configuration can hold any JSON type under a key.
+function lsGetString(key) {
+  var v = lsGet(key, '');
+  return typeof v === 'string' ? v : '';
+}
+
 function loadFromLS() {
-  state.project = lsGet('project', '');
-  state.sshKeyPattern = lsGet('sshKeyPattern', '');
-  state.prodBranch = lsGet('prodBranch', '');
-  state.devBranch = lsGet('devBranch', '');
-  state.githubRepo = lsGet('githubRepo', '');
-  state.prPrefix = lsGet('prPrefix', '');
-  state.sshPort = lsGet('sshPort', '');
-  state.useCustomSsh = lsGet('useCustomSsh', false);
+  state.project = lsGetString('project');
+  state.sshKeyPattern = lsGetString('sshKeyPattern');
+  state.prodBranch = lsGetString('prodBranch');
+  state.devBranch = lsGetString('devBranch');
+  state.githubRepo = lsGetString('githubRepo');
+  state.prPrefix = lsGetString('prPrefix');
+  state.sshPort = lsGetString('sshPort');
+  state.useCustomSsh = lsGet('useCustomSsh', false) === true;
   state.inlineParams = lsGet('inlineParams', {});
   var savedSetup = lsGet('setup', null);
   if (savedSetup) {
@@ -1043,6 +1050,14 @@ function matchesTag(cmd, tag) {
 }
 
 // ─── Render ────────────────────────────────────────────────────────────────
+// Branch names can come from a shared link, so they are inserted as text.
+function appendEnvLabel(button, label, branch) {
+  var code = document.createElement('code');
+  code.textContent = branch;
+  button.appendChild(document.createTextNode(label + ' '));
+  button.appendChild(code);
+}
+
 function buildCard(cmd) {
   const div = document.createElement('div');
   div.className = 'cmd-card';
@@ -1208,12 +1223,12 @@ function buildCard(cmd) {
     if (!noProd) {
       prodBtn = document.createElement('button');
       prodBtn.className = 'env-btn' + (envType === 'prod' ? ' active' : '');
-      prodBtn.innerHTML = 'Production <code>' + getEffective('prodBranch', 'main') + '</code>';
+      appendEnvLabel(prodBtn, 'Production', getEffective('prodBranch', 'main'));
     }
 
     var devBtn = document.createElement('button');
     devBtn.className = 'env-btn' + (envType === 'dev' ? ' active' : '');
-    devBtn.innerHTML = 'Development <code>' + getEffective('devBranch', 'develop') + '</code>';
+    appendEnvLabel(devBtn, 'Development', getEffective('devBranch', 'develop'));
 
     var customBtn = document.createElement('button');
     customBtn.className = 'env-btn' + (envType === 'custom' ? ' active' : '');
@@ -1689,15 +1704,43 @@ document.querySelectorAll('.tag-filter-btn').forEach(function(btn) {
   });
 });
 
+// ─── Collapsible sections ──────────────────────────────────────────────────
+document.querySelectorAll('.collapsible-toggle').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    btn.classList.toggle('open');
+    btn.nextElementSibling.classList.toggle('open');
+  });
+});
+
 // ─── Query parameter support ────────────────────────────────────────────
-// Supported: ?project=name&ssh_key=path&prod_branch=main&dev_branch=develop&github_repo=org/name&pr_prefix=pr-&ssh_port=32222&tag=ssh&search=deploy
+// Supported: ?project=name&ssh_pattern=path&prod_branch=main&dev_branch=develop&github_repo=org/name&pr_prefix=pr-&ssh_port=32222&tag=ssh&search=deploy
+// A shared link is untrusted and its values are pasted into shell commands, so
+// each value must match a pattern without shell metacharacters. A value that
+// does not match is ignored.
+var URL_PARAM_PATTERNS = {
+  project: /^[a-z0-9][a-z0-9-]*$/,
+  ssh_pattern: /^(\$HOME|~)?([A-Za-z0-9_.\/+@-]|\{PROJECT\})+$/,
+  prod_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_.\/@+-]*$/,
+  dev_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_.\/@+-]*$/,
+  github_repo: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
+  pr_prefix: /^[A-Za-z0-9_-]+$/,
+  ssh_port: /^[1-9][0-9]{0,4}$/
+};
+
+function isValidUrlParam(key, value) {
+  if (!Object.prototype.hasOwnProperty.call(URL_PARAM_PATTERNS, key)) return false;
+  if (!URL_PARAM_PATTERNS[key].test(value)) return false;
+  if (key === 'ssh_port') return Number(value) <= 65535;
+  return true;
+}
+
 function loadFromURL() {
   var params = new URLSearchParams(window.location.search);
   var mapping = { project: 'project', ssh_pattern: 'sshKeyPattern', prod_branch: 'prodBranch', dev_branch: 'devBranch', github_repo: 'githubRepo', pr_prefix: 'prPrefix', ssh_port: 'sshPort' };
   var hasUrlParams = false;
   Object.keys(mapping).forEach(function(urlKey) {
     var val = params.get(urlKey);
-    if (val) { state[mapping[urlKey]] = val; hasUrlParams = true; }
+    if (val && isValidUrlParam(urlKey, val)) { state[mapping[urlKey]] = val; hasUrlParams = true; }
   });
   var tag = params.get('tag');
   if (tag) state.activeTag = tag;
@@ -1893,16 +1936,26 @@ document.getElementById('config-export-copy').addEventListener('click', function
 document.getElementById('config-import-btn').addEventListener('click', function() {
   var raw = document.getElementById('config-import').value.trim();
   if (!raw) return;
+  var data;
   try {
-    var data = JSON.parse(raw);
-    if (!confirm('Import this configuration? This will overwrite current settings.')) return;
-    Object.keys(data).forEach(function(k) {
-      localStorage.setItem(k, JSON.stringify(data[k]));
-    });
-    location.reload();
+    data = JSON.parse(raw);
   } catch (_e) {
     alert('Invalid JSON. Please check the pasted data.');
+    return;
   }
+
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    alert('Invalid configuration. Paste the JSON object that the export shows.');
+    return;
+  }
+
+  if (!confirm('Import this configuration? This will overwrite current settings.')) return;
+
+  // Only the keys that the export writes are imported.
+  LS_KEYS.forEach(function(k) {
+    if (Object.prototype.hasOwnProperty.call(data, k)) localStorage.setItem(k, JSON.stringify(data[k]));
+  });
+  location.reload();
 });
 
 renderAll();
