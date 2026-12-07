@@ -15,9 +15,7 @@
 [![Test Node.js](https://github.com/drevops/lagoon-commands/actions/workflows/test-nodejs.yml/badge.svg)](https://github.com/drevops/lagoon-commands/actions/workflows/test-nodejs.yml)
 ![GitHub release (latest by date)](https://img.shields.io/github/v/release/drevops/lagoon-commands)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/drevops/lagoon-commands/badge)](https://scorecard.dev/viewer/?uri=github.com/drevops/lagoon-commands)
-<!-- To show the OpenSSF Best Practices badge, register the project at https://www.bestpractices.dev, replace PROJECT_ID with its ID and move the badge out of this comment.
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/PROJECT_ID/badge)](https://www.bestpractices.dev/projects/PROJECT_ID)
--->
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17659/badge)](https://www.bestpractices.dev/projects/17659)
 
 </div>
 
