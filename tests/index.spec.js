@@ -527,6 +527,19 @@ test.describe('group visibility', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('project autocomplete', () => {
+  test('keeps the dropdown open when the field regains focus right after a blur', async ({ page }) => {
+    await page.locator('#s-project').fill('quick-proj');
+    await page.locator('#save-settings-btn').click();
+    await page.locator('#s-project').fill('');
+    await page.evaluate(() => {
+      const input = document.getElementById('s-project');
+      input.blur();
+      input.focus();
+    });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#project-dropdown')).toHaveClass(/open/);
+  });
+
   test('saves project and shows it in autocomplete after clicking Save', async ({ page }) => {
     await page.locator('#s-project').fill('saved-proj');
     await page.locator('#s-prod-branch').fill('release');

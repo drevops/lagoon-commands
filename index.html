@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-lbTP1gj/p0CUbpucnBW72ePCpIvPnODfIp5enb/07XM='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-ZGv0ItHTU1J6HSwWWR6VsxMQ9fHXtK1ym+oS093JK3g='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Lagoon Command Generator</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2.1.1/out/dark.min.css" integrity="sha384-cJBdsSYaB37lARFjqUmJVoGdRQaQndlSkVAOB0QSVMzFhBAQ6Aymcu3PIkS8CkWl" crossorigin="anonymous">
   <style>
@@ -1637,9 +1637,12 @@ function bindSettingsInputs() {
   // Project name autocomplete
   var projInput = document.getElementById('s-project');
   var projDropdown = document.getElementById('project-dropdown');
-  projInput.addEventListener('focus', function() { showProjectDropdown(projInput.value); });
+  // The blur delay lets a click on a dropdown item land first. A focus that
+  // comes back within the delay cancels the pending close.
+  var closeTimer = null;
+  projInput.addEventListener('focus', function() { clearTimeout(closeTimer); showProjectDropdown(projInput.value); });
   projInput.addEventListener('input', function() { showProjectDropdown(projInput.value); });
-  projInput.addEventListener('blur', function() { setTimeout(function() { projDropdown.classList.remove('open'); }, 150); });
+  projInput.addEventListener('blur', function() { closeTimer = setTimeout(function() { projDropdown.classList.remove('open'); }, 150); });
   renderSshKeyTypes();
   updateSshPreview();
 }
