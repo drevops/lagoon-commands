@@ -1,6 +1,6 @@
 {
     "name": "@drevops/lagoon-commands",
-    "version": "0.3.2",
+    "version": "0.4.1",
     "private": true,
     "description": "Single-page HTML application that generates ready-to-use Lagoon CLI commands with project-specific values pre-filled.",
     "license": "GPL-3.0-or-later",
