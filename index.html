@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-ZGv0ItHTU1J6HSwWWR6VsxMQ9fHXtK1ym+oS093JK3g='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-5vRPFvg7uFkmoPh6IFeRiwXe7HHuEwK6KPKuo4bKwTM='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Lagoon Command Generator</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2.1.1/out/dark.min.css" integrity="sha384-cJBdsSYaB37lARFjqUmJVoGdRQaQndlSkVAOB0QSVMzFhBAQ6Aymcu3PIkS8CkWl" crossorigin="anonymous">
   <style>
@@ -662,6 +662,7 @@ const state = {
 
 // ─── Persistence ───────────────────────────────────────────────────────────
 var LS_KEYS = ['project', 'sshKeyPattern', 'prodBranch', 'devBranch', 'githubRepo', 'prPrefix', 'sshPort', 'useCustomSsh', 'inlineParams', 'setup', 'projects', 'global'];
+var IMPORT_TYPES = { project: 'string', sshKeyPattern: 'string', prodBranch: 'string', devBranch: 'string', githubRepo: 'string', prPrefix: 'string', sshPort: 'string', useCustomSsh: 'boolean', inlineParams: 'object', setup: 'object', projects: 'object', global: 'object' };
 
 function lsSet(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (_e) {}
@@ -1753,7 +1754,7 @@ document.querySelectorAll('.collapsible-toggle').forEach(function(btn) {
 // does not match is ignored.
 var URL_PARAM_PATTERNS = {
   project: /^[a-z0-9][a-z0-9-]*$/,
-  ssh_pattern: /^(\$HOME|~)?([A-Za-z0-9_./+@-]|\{PROJECT\})+$/,
+  ssh_pattern: /^((\$HOME|~)\/)?([A-Za-z0-9_./+@-]|\{PROJECT\})+$/,
   prod_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_./@+-]*$/,
   dev_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_./@+-]*$/,
   github_repo: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
@@ -1992,9 +1993,14 @@ document.getElementById('config-import-btn').addEventListener('click', function(
 
   if (!confirm('Import this configuration? This will overwrite current settings.')) return;
 
-  // Only the keys that the export writes are imported.
+  // Only the keys that the export writes are imported, and a value of the
+  // wrong type leaves the stored setting as it is.
   LS_KEYS.forEach(function(k) {
-    if (Object.prototype.hasOwnProperty.call(data, k)) localStorage.setItem(k, JSON.stringify(data[k]));
+    if (!Object.prototype.hasOwnProperty.call(data, k)) return;
+    var expected = IMPORT_TYPES[k];
+    var v = data[k];
+    if (expected === 'object' ? !isPlainObject(v) : typeof v !== expected) return;
+    localStorage.setItem(k, JSON.stringify(v));
   });
   location.reload();
 });

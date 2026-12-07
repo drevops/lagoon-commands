@@ -182,14 +182,20 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          # The version commit pushed with the tag starts Release Drafter, which
-          # sets its draft's tag back to its own guess. A run that GitHub never
-          # starts stays queued, so the wait is bounded.
-          for run in $(gh run list --workflow draft-release-notes.yml --commit "${GITHUB_SHA}" --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId' 2>/dev/null || true); do
-            status=0
-            timeout 600 gh run watch "${run}" > /dev/null || status=$?
+          # Any running Release Drafter sets its draft's tag back to its own
+          # guess. A run that GitHub never starts stays queued, so all the runs
+          # share 1 wait of 10 minutes.
+          deadline=$(( $(date +%s) + 600 ))
+          for run in $(gh run list --workflow draft-release-notes.yml --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId' 2>/dev/null || true); do
+            remaining=$(( deadline - $(date +%s) ))
+            status=124
+            if [ "${remaining}" -gt 0 ]; then
+              status=0
+              timeout "${remaining}" gh run watch "${run}" > /dev/null || status=$?
+            fi
             if [ "${status}" = 124 ]; then
-              echo "::warning::Stopped waiting for Release Drafter run ${run} after 10 minutes."
+              echo "::warning::Stopped waiting for Release Drafter after 10 minutes, with run ${run} still active."
+              break
             fi
           done
 

@@ -61,11 +61,13 @@ test.describe('URL query parameter validation', () => {
     });
   }
 
-  test('ignores an SSH key pattern with command substitution', async ({ page }) => {
-    await page.goto(PAGE + '?project=proj&ssh_pattern=' + encodeURIComponent('$(curl evil)/key'));
-    const pattern = await page.evaluate(() => state.sshKeyPattern);
-    expect(pattern).toBe('');
-  });
+  for (const value of ['$(curl evil)/key', '$HOMEfoo/.ssh/id', '~user/.ssh/id']) {
+    test(`ignores the SSH key pattern ${value}`, async ({ page }) => {
+      await page.goto(PAGE + '?project=proj&ssh_pattern=' + encodeURIComponent(value));
+      const pattern = await page.evaluate(() => state.sshKeyPattern);
+      expect(pattern).toBe('');
+    });
+  }
 
   test('accepts valid values for every parameter', async ({ page }) => {
     const params = new URLSearchParams({
@@ -127,15 +129,21 @@ test.describe('config import validation', () => {
     expect(unknown).toBeNull();
   });
 
-  test('ignores a setting with the wrong type', async ({ page }) => {
+  test('keeps the stored setting when the imported value has the wrong type', async ({ page }) => {
+    await page.evaluate(() => {
+      localStorage.setItem('prodBranch', JSON.stringify('live'));
+      localStorage.setItem('useCustomSsh', 'true');
+      localStorage.setItem('setup', JSON.stringify({ envLimit: 7 }));
+    });
+    await page.reload();
     page.on('dialog', (dialog) => dialog.accept());
-    await importConfig(page, JSON.stringify({ project: 'typed', prodBranch: 5, useCustomSsh: 'yes' }));
+    await importConfig(page, JSON.stringify({ project: 'typed', prodBranch: 5, useCustomSsh: 'yes', setup: [1] }));
     await page.waitForLoadState('load');
 
     await expect(page.locator('#s-project')).toHaveValue('typed');
-    await expect(page.locator('#s-prod-branch')).toHaveValue('main');
-    const useCustomSsh = await page.evaluate(() => state.useCustomSsh);
-    expect(useCustomSsh).toBe(false);
+    await expect(page.locator('#s-prod-branch')).toHaveValue('live');
+    const stored = await page.evaluate(() => [state.useCustomSsh, state.setup.envLimit, localStorage.getItem('prodBranch')]);
+    expect(stored).toEqual([true, 7, '"live"']);
   });
 
   const nested = {

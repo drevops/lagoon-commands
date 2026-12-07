@@ -77,7 +77,7 @@ The page pastes the settings into shell commands, so it ignores a query paramete
 - `github_repo`: `owner/name`, each part made of letters, digits and `_ . -`
 - `pr_prefix`: letters, digits, `_` and `-`
 - `ssh_port`: a number from 1 to 65535 with no leading zero
-- `ssh_pattern`: letters, digits, `_ . / + @ -` and `{PROJECT}`, with an optional leading `$HOME` or `~` followed by a path
+- `ssh_pattern`: letters, digits, `_ . / + @ -` and `{PROJECT}`, with an optional leading `$HOME/` or `~/`
 
 The share link leaves out a setting that breaks its rule. Values you type into the settings fields go into the commands as you typed them.
 
@@ -107,7 +107,7 @@ The share link leaves out a setting that breaks its rule. Values you type into t
 Lagoon Command Generator runs in your browser and keeps your settings in its `localStorage`. Its only network request loads the Water.css stylesheet from jsDelivr. It handles each kind of outside input this way:
 
 - **Shared links:** the page accepts a URL parameter only when the value matches the rules in [Supported query parameters](#supported-query-parameters).
-- **Imported configuration:** the page imports only the keys that its export writes and ignores a setting of the wrong type.
+- **Imported configuration:** the page imports only the keys that its export writes. A value of the wrong type leaves the stored setting as it is.
 - **Rendered values:** branch names and other settings appear on the page as text, so they can't add markup.
 - **Content Security Policy:** the policy allows only the page's own script, by its hash. The stylesheet loads with a Subresource Integrity hash.
 
