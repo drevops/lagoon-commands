@@ -186,7 +186,11 @@ jobs:
           # sets its draft's tag back to its own guess. A run that GitHub never
           # starts stays queued, so the wait is bounded.
           for run in $(gh run list --workflow draft-release-notes.yml --commit "${GITHUB_SHA}" --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId' 2>/dev/null || true); do
-            timeout 600 gh run watch "${run}" > /dev/null || true
+            status=0
+            timeout 600 gh run watch "${run}" > /dev/null || status=$?
+            if [ "${status}" = 124 ]; then
+              echo "::warning::Stopped waiting for Release Drafter run ${run} after 10 minutes."
+            fi
           done
 
           state="$(gh release view "${TAG}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' || echo 'none')"
@@ -246,13 +250,15 @@ jobs:
             exit 1
           fi
 
-          # The compare link ends at the version Release Drafter guessed. A
-          # re-run finds the draft already renamed, so the guess is read from
-          # the link rather than from the draft's tag.
+          # The 'Full Changelog' link ends at the version Release Drafter
+          # guessed. A re-run finds the draft already renamed, so the link is
+          # rewritten from its own text rather than from the draft's tag. Other
+          # compare links in edited notes stay as they are.
           notes="$(gh release view "${TAG}" --json body --jq .body)"
-          guess="$(grep -oE '/compare/[^ )]+\.\.\.[^ )]+' <<< "${notes}" | head -n 1 | sed 's/.*\.\.\.//' || true)"
-          if [ -n "${guess}" ] && [ "${guess}" != "${TAG}" ]; then
-            notes="${notes//"...${guess}"/...${TAG}}"
+          link="$(grep -oE '\*\*Full Changelog\*\*: https://github\.com/[^ )]+/compare/[^ )]+\.\.\.[^ )]+' <<< "${notes}" | tail -n 1 || true)"
+          if [ -n "${link}" ]; then
+            fixed="${link%...*}...${TAG}"
+            notes="${notes//"${link}"/"${fixed}"}"
           fi
           printf '%s\n' "${notes}" > "${RUNNER_TEMP}/notes.md"
 
