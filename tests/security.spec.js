@@ -90,6 +90,21 @@ test.describe('URL query parameter validation', () => {
   });
 });
 
+test.describe('share link validation', () => {
+  test('leaves out a value that the URL parameter rules reject', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.locator('#s-project').fill('MyProj');
+    await page.locator('#s-github-repo').fill('acme/site');
+    await page.locator('#s-prod-branch').fill('live; id');
+    await page.locator('#share-link-btn').click();
+
+    const link = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+    expect(link.searchParams.get('project')).toBeNull();
+    expect(link.searchParams.get('prod_branch')).toBeNull();
+    expect(link.searchParams.get('github_repo')).toBe('acme/site');
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Config import.
 // ---------------------------------------------------------------------------
@@ -122,6 +137,38 @@ test.describe('config import validation', () => {
     const useCustomSsh = await page.evaluate(() => state.useCustomSsh);
     expect(useCustomSsh).toBe(false);
   });
+
+  const nested = {
+    'global settings': { global: { prodBranch: 5, sshPattern: ['x'] } },
+    'setup settings': { setup: { branchesCustom: 5, envLimit: 'x', prodEnv: {}, branches: { main: 'yes' } } },
+    'inline parameters': { inlineParams: { 17: 'x', 18: { _envType: 'custom', _customBranch: 5 } } },
+    'saved projects': { project: 'x', projects: { x: { prodBranch: 5, sshKeyPattern: null } } },
+  };
+
+  for (const [name, config] of Object.entries(nested)) {
+    test(`renders every command after importing ${name} of the wrong type`, async ({ page }) => {
+      const total = await page.locator('.cmd-card').count();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('dialog', (dialog) => dialog.accept());
+      await importConfig(page, JSON.stringify(config));
+      await page.waitForLoadState('load');
+      await expect(page.locator('#count-bar')).toContainText('Showing all');
+
+      // Picking the saved project reads its settings.
+      await page.locator('#s-project').fill('');
+      await page.locator('#s-project').focus();
+      const saved = page.locator('#project-dropdown .project-item');
+      if (config.projects) {
+        await expect(saved).toHaveCount(1);
+        await saved.first().dispatchEvent('mousedown');
+        await expect(page.locator('#s-project')).toHaveValue('x');
+      }
+
+      await expect(page.locator('.cmd-card')).toHaveCount(total);
+      expect(errors).toEqual([]);
+    });
+  }
 
   for (const raw of ['[1, 2]', 'null', '"text"']) {
     test(`rejects ${raw} without writing it`, async ({ page }) => {

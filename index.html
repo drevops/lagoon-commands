@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-BEo/lOZwlSXkhd7u9ZDvV/COCe9jERquglfdR+uQqNo='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-40iE0Whcrq19Ib22SfmgQuZbgazSm0/Mrixo/N5wgEY='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Lagoon Command Generator</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2.1.1/out/dark.min.css" integrity="sha384-cJBdsSYaB37lARFjqUmJVoGdRQaQndlSkVAOB0QSVMzFhBAQ6Aymcu3PIkS8CkWl" crossorigin="anonymous">
   <style>
@@ -688,10 +688,39 @@ function saveToLS() {
   lsSet('setup', state.setup);
 }
 
-// An imported configuration can hold any JSON type under a key.
+// An imported configuration can hold any JSON type under any key, so every
+// stored value is checked against the type the page expects. Maps are built
+// with 'Object.fromEntries()', so a '__proto__' key stays an own property.
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function pickTyped(source, types) {
+  if (!isPlainObject(source)) return {};
+  return Object.fromEntries(Object.keys(types).filter(function(k) {
+    return Object.prototype.hasOwnProperty.call(source, k) && typeof source[k] === types[k];
+  }).map(function(k) { return [k, source[k]]; }));
+}
+
+function pickEntries(source, accept) {
+  if (!isPlainObject(source)) return {};
+  return Object.fromEntries(Object.entries(source).filter(function(entry) { return accept(entry[1]); }));
+}
+
 function lsGetString(key) {
   var v = lsGet(key, '');
   return typeof v === 'string' ? v : '';
+}
+
+var SETUP_TYPES = { branchesCustom: 'string', envLimit: 'number', prodEnv: 'string', prDeploy: 'boolean', autoIdle: 'boolean' };
+
+function isScalarSetting(v) {
+  return typeof v === 'string' || typeof v === 'boolean';
+}
+
+function loadInlineParams() {
+  var raw = pickEntries(lsGet('inlineParams', {}), isPlainObject);
+  return Object.fromEntries(Object.entries(raw).map(function(entry) { return [entry[0], pickEntries(entry[1], isScalarSetting)]; }));
 }
 
 function loadFromLS() {
@@ -703,23 +732,22 @@ function loadFromLS() {
   state.prPrefix = lsGetString('prPrefix');
   state.sshPort = lsGetString('sshPort');
   state.useCustomSsh = lsGet('useCustomSsh', false) === true;
-  state.inlineParams = lsGet('inlineParams', {});
+  state.inlineParams = loadInlineParams();
   var savedSetup = lsGet('setup', null);
-  if (savedSetup) {
-    if (savedSetup.branches) state.setup.branches = Object.assign(state.setup.branches, savedSetup.branches);
-    if (savedSetup.branchesCustom !== undefined) state.setup.branchesCustom = savedSetup.branchesCustom;
-    if (savedSetup.envLimit !== undefined) state.setup.envLimit = savedSetup.envLimit;
-    if (savedSetup.prodEnv !== undefined) state.setup.prodEnv = savedSetup.prodEnv;
-    if (savedSetup.prDeploy !== undefined) state.setup.prDeploy = savedSetup.prDeploy;
-    if (savedSetup.autoIdle !== undefined) state.setup.autoIdle = savedSetup.autoIdle;
-  }
+  var branches = pickTyped(isPlainObject(savedSetup) ? savedSetup.branches : null, Object.fromEntries(Object.keys(state.setup.branches).map(function(k) { return [k, 'boolean']; })));
+  Object.assign(state.setup.branches, branches);
+  Object.assign(state.setup, pickTyped(savedSetup, SETUP_TYPES));
 }
 
 // ─── Saved projects ─────────────────────────────────────────────────────────
 var LS_PROJECTS_KEY = 'projects';
+var PROJECT_TYPES = { sshKeyPattern: 'string', prodBranch: 'string', devBranch: 'string', githubRepo: 'string', prPrefix: 'string', sshPort: 'string', useCustomSsh: 'boolean' };
 
 function loadSavedProjects() {
-  try { return JSON.parse(localStorage.getItem(LS_PROJECTS_KEY) || '{}'); } catch (_e) { return {}; }
+  var raw;
+  try { raw = JSON.parse(localStorage.getItem(LS_PROJECTS_KEY) || '{}'); } catch (_e) { return {}; }
+  var projects = pickEntries(raw, isPlainObject);
+  return Object.fromEntries(Object.entries(projects).map(function(entry) { return [entry[0], pickTyped(entry[1], PROJECT_TYPES)]; }));
 }
 
 function saveProject() {
@@ -1753,13 +1781,17 @@ function loadFromURL() {
 function generateShareLink() {
   var base = window.location.origin + window.location.pathname;
   var params = new URLSearchParams();
-  if (state.project) params.set('project', state.project);
-  if (state.sshKeyPattern && state.sshKeyPattern !== DEFAULT_SSH_PATTERN) params.set('ssh_pattern', state.sshKeyPattern);
-  if (state.prodBranch && state.prodBranch !== 'main') params.set('prod_branch', state.prodBranch);
-  if (state.devBranch && state.devBranch !== 'develop') params.set('dev_branch', state.devBranch);
-  if (state.githubRepo) params.set('github_repo', state.githubRepo);
-  if (state.prPrefix && state.prPrefix !== 'pr-') params.set('pr_prefix', state.prPrefix);
-  if (state.sshPort && state.sshPort !== '32222') params.set('ssh_port', state.sshPort);
+  // A value that loadFromURL() would ignore is left out of the link.
+  function setValid(key, value) {
+    if (isValidUrlParam(key, value)) params.set(key, value);
+  }
+  if (state.project) setValid('project', state.project);
+  if (state.sshKeyPattern && state.sshKeyPattern !== DEFAULT_SSH_PATTERN) setValid('ssh_pattern', state.sshKeyPattern);
+  if (state.prodBranch && state.prodBranch !== 'main') setValid('prod_branch', state.prodBranch);
+  if (state.devBranch && state.devBranch !== 'develop') setValid('dev_branch', state.devBranch);
+  if (state.githubRepo) setValid('github_repo', state.githubRepo);
+  if (state.prPrefix && state.prPrefix !== 'pr-') setValid('pr_prefix', state.prPrefix);
+  if (state.sshPort && state.sshPort !== '32222') setValid('ssh_port', state.sshPort);
   if (state.activeTag) params.set('tag', state.activeTag);
   var qs = params.toString();
   return qs ? base + '?' + qs : base;
@@ -1828,8 +1860,10 @@ document.getElementById('ssh-preview-copy-icon').addEventListener('click', copyS
 // ─── Global settings ────────────────────────────────────────────────────────
 var LS_GLOBAL_KEY = 'global';
 
+var GLOBAL_TYPES = { prodBranch: 'string', devBranch: 'string', prPrefix: 'string', sshPort: 'string', sshPattern: 'string' };
+
 function loadGlobalSettings() {
-  try { return JSON.parse(localStorage.getItem(LS_GLOBAL_KEY) || '{}'); } catch (_e) { return {}; }
+  try { return pickTyped(JSON.parse(localStorage.getItem(LS_GLOBAL_KEY) || '{}'), GLOBAL_TYPES); } catch (_e) { return {}; }
 }
 
 function saveGlobalSettings(settings) {

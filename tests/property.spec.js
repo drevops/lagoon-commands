@@ -12,14 +12,17 @@ const lower = 'abcdefghijklmnopqrstuvwxyz0123456789'.split('');
 const mixed = lower.concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
 const word = (chars, minLength, maxLength) => fc.array(fc.constantFrom(...chars), { minLength, maxLength }).map((a) => a.join(''));
 
+const branchStart = mixed.concat(['.', '_', '@', '+']);
+const branch = fc.tuple(word(branchStart, 1, 1), word(branchStart.concat(['/', '-']), 0, 40)).map(([a, b]) => a + b);
+
 const validValues = {
   project: fc.tuple(word(lower, 1, 1), word(lower.concat(['-']), 0, 30)).map(([a, b]) => a + b),
-  prod_branch: fc.tuple(word(mixed, 1, 1), word(mixed.concat(['/', '.', '_', '-']), 0, 40)).map(([a, b]) => a + b),
-  dev_branch: fc.tuple(word(mixed, 1, 1), word(mixed.concat(['/', '.', '_', '-']), 0, 40)).map(([a, b]) => a + b),
+  prod_branch: branch,
+  dev_branch: branch,
   github_repo: fc.tuple(word(mixed.concat(['-', '_', '.']), 1, 20), word(mixed.concat(['-', '_', '.']), 1, 20)).map(([a, b]) => a + '/' + b),
-  pr_prefix: word(lower.concat(['-', '_']), 1, 10),
+  pr_prefix: word(mixed.concat(['-', '_']), 1, 10),
   ssh_port: fc.integer({ min: 1, max: 65535 }).map(String),
-  ssh_pattern: fc.tuple(fc.constantFrom('', '$HOME', '~'), word(mixed.concat(['/', '.', '_', '-']), 1, 20), fc.boolean()).map(([prefix, body, withProject]) => prefix + '/' + body + (withProject ? '{PROJECT}' : '')),
+  ssh_pattern: fc.tuple(fc.constantFrom('', '$HOME', '~'), word(mixed.concat(['/', '.', '_', '-', '@', '+']), 1, 20), fc.boolean()).map(([prefix, body, withProject]) => prefix + '/' + body + (withProject ? '{PROJECT}' : '')),
 };
 
 // Inserts 1 shell metacharacter into a valid value. '$' and braces are left
@@ -88,6 +91,14 @@ test.describe('URL parameter validation', () => {
     });
     await fc.assert(fc.asyncProperty(expansion, async (value) => {
       const valid = await page.evaluate((v) => isValidUrlParam('ssh_pattern', v), value);
+      expect(valid).toBe(false);
+    }));
+  });
+
+  test('rejects a branch starting with a hyphen or a slash', async ({ page }) => {
+    const leading = fc.tuple(fc.constantFrom('-', '/'), branch, fc.constantFrom('prod_branch', 'dev_branch'));
+    await fc.assert(fc.asyncProperty(leading, async ([first, rest, key]) => {
+      const valid = await page.evaluate(([k, v]) => isValidUrlParam(k, v), [key, first + rest]);
       expect(valid).toBe(false);
     }));
   });
