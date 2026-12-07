@@ -1505,7 +1505,9 @@ function updateSshPreview() {
   var resolvedKey = resolveSshKey(project);
   previewEl.textContent = resolvedKey;
   if (copyIcon) copyIcon.style.display = 'inline';
-  var keyPath = resolvedKey.replace(/^\$HOME/, '~');
+  // The shell does not expand a quoted '~' and 'ssh-keygen -f' does not
+  // expand it either, but '$HOME' expands inside double quotes.
+  var keyPath = resolvedKey.startsWith('~/') ? '$HOME' + resolvedKey.slice(1) : resolvedKey;
   var keyBasename = keyPath.split('/').pop();
   keygenEl.textContent = 'ssh-keygen -t ed25519 -C "' + keyBasename + '" -f "' + keyPath + '" -N ""';
 }
