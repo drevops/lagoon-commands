@@ -107,7 +107,7 @@ The share link leaves out a setting that breaks its rule. Values you type into t
 Lagoon Command Generator runs in your browser and keeps your settings in its `localStorage`. Its only network request loads the Water.css stylesheet from jsDelivr. It handles each kind of outside input this way:
 
 - **Shared links:** the page accepts a URL parameter only when the value matches the rules in [Supported query parameters](#supported-query-parameters).
-- **Imported configuration:** the page imports only the keys that its export writes. A value of the wrong type leaves the stored setting as it is.
+- **Imported configuration:** the page imports only the keys that its export writes. A top-level setting of the wrong type leaves the stored value as it is. A wrong-type field inside an imported group, such as `setup` or `global`, falls back to its default.
 - **Rendered values:** branch names and other settings appear on the page as text, so they can't add markup.
 - **Content Security Policy:** the policy allows only the page's own script, by its hash. The stylesheet loads with a Subresource Integrity hash.
 

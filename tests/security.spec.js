@@ -129,6 +129,15 @@ test.describe('config import validation', () => {
     expect(unknown).toBeNull();
   });
 
+  test('falls back to the default for a wrong-type field inside an imported group', async ({ page }) => {
+    page.on('dialog', (dialog) => dialog.accept());
+    await importConfig(page, JSON.stringify({ setup: { envLimit: 'bad', prodEnv: 'live-env', autoIdle: 'no' } }));
+    await page.waitForLoadState('load');
+
+    const setup = await page.evaluate(() => state.setup);
+    expect(setup).toMatchObject({ envLimit: 4, prodEnv: 'live-env', autoIdle: true });
+  });
+
   test('keeps the stored setting when the imported value has the wrong type', async ({ page }) => {
     await page.evaluate(() => {
       localStorage.setItem('prodBranch', JSON.stringify('live'));

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-5vRPFvg7uFkmoPh6IFeRiwXe7HHuEwK6KPKuo4bKwTM='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-e8fCqkFbfqFOxJQKprGTGO9I3e5kI5cGiG9aHMIuwCQ='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Lagoon Command Generator</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2.1.1/out/dark.min.css" integrity="sha384-cJBdsSYaB37lARFjqUmJVoGdRQaQndlSkVAOB0QSVMzFhBAQ6Aymcu3PIkS8CkWl" crossorigin="anonymous">
   <style>
@@ -1993,8 +1993,9 @@ document.getElementById('config-import-btn').addEventListener('click', function(
 
   if (!confirm('Import this configuration? This will overwrite current settings.')) return;
 
-  // Only the keys that the export writes are imported, and a value of the
-  // wrong type leaves the stored setting as it is.
+  // Only the keys that the export writes are imported. A top-level value of
+  // the wrong type leaves the stored setting as it is; a wrong-type field
+  // inside an imported object is dropped when the page loads it.
   LS_KEYS.forEach(function(k) {
     if (!Object.prototype.hasOwnProperty.call(data, k)) return;
     var expected = IMPORT_TYPES[k];
