@@ -70,7 +70,16 @@ with all values substituted and ready to copy-paste.
 | `tag`          | Pre-filter by tag            | _(none)_    |
 | `search`       | Pre-fill search query        | _(none)_    |
 
-The page pastes these values into shell commands, so it ignores a value with a shell metacharacter, such as `;`, `$(` or a space. A project name takes lowercase letters, digits and hyphens. A branch takes letters, digits and `_ . / @ + -`. It can't start with a hyphen. An SSH key path can start with `$HOME` or `~` and can hold `{PROJECT}`.
+The page pastes the settings into shell commands, so it ignores a setting that breaks its rule:
+
+- `project`: lowercase letters, digits and hyphens, starting with a letter or a digit
+- `prod_branch`, `dev_branch`: letters, digits and `_ . / @ + -`, starting with a letter, a digit or `_ . @ +`
+- `github_repo`: `owner/name`, each part made of letters, digits and `_ . -`
+- `pr_prefix`: letters, digits, `_` and `-`
+- `ssh_port`: a number from 1 to 65535 with no leading zero
+- `ssh_pattern`: letters, digits, `_ . / + @ -` and `{PROJECT}`, with an optional leading `$HOME` or `~`
+
+The share link leaves out a setting that breaks its rule.
 
 ## Command categories
 
