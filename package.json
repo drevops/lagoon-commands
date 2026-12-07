@@ -18,9 +18,9 @@
     },
     "scripts": {
         "lint": "npm run lint:js && npm run lint:css",
-        "lint:js": "eslint index.html",
+        "lint:js": "eslint index.html tests eslint.config.js playwright.config.js",
         "lint:css": "stylelint index.html",
-        "lint-fix": "eslint --fix index.html && stylelint --fix index.html",
+        "lint-fix": "eslint --fix index.html tests eslint.config.js playwright.config.js && stylelint --fix index.html",
         "test": "playwright test",
         "reset": "rm -Rf node_modules package-lock.json"
     },
@@ -29,9 +29,11 @@
         "node": "^20.20.1 || ^22.13.0 || >=24"
     },
     "devDependencies": {
+        "@eslint/js": "^10.0.1",
         "@playwright/test": "^1.65.2",
         "eslint": "^10.1.0",
         "eslint-plugin-html": "^8.2.1",
+        "fast-check": "^4.11.0",
         "postcss-html": "^1.8.1",
         "stylelint": "^17.5.0",
         "stylelint-config-standard": "^40.0.0"

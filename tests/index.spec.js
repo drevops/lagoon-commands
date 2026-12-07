@@ -464,6 +464,20 @@ test.describe('setup inline controls', () => {
     expect(text).toContain('main');
   });
 
+  test('custom branch pattern shows whether the regex is valid', async ({ page }) => {
+    await page.locator('.tag-filter-btn[data-tag="setup"]').click();
+    const branchCard = page.locator('.cmd-card', { hasText: 'Set deployable branches' });
+    const pattern = branchCard.locator('input[placeholder="custom/.*"]');
+    const icon = branchCard.locator('span[title$="regex"], span[title^="Invalid regex"]');
+
+    await pattern.fill('custom/.*');
+    await expect(icon).toHaveAttribute('title', 'Valid regex');
+    await expect(branchCard.locator('.cmd-code')).toContainText('custom/.*');
+
+    await pattern.fill('custom/(');
+    await expect(icon).toHaveAttribute('title', /^Invalid regex/);
+  });
+
   test('env limit control updates the command', async ({ page }) => {
     await page.locator('.tag-filter-btn[data-tag="setup"]').click();
     const limitCard = page.locator('.cmd-card', { hasText: 'Set environment limit' });
@@ -513,6 +527,19 @@ test.describe('group visibility', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('project autocomplete', () => {
+  test('keeps the dropdown open when the field regains focus right after a blur', async ({ page }) => {
+    await page.locator('#s-project').fill('quick-proj');
+    await page.locator('#save-settings-btn').click();
+    await page.locator('#s-project').fill('');
+    await page.evaluate(() => {
+      const input = document.getElementById('s-project');
+      input.blur();
+      input.focus();
+    });
+    await page.waitForTimeout(300);
+    await expect(page.locator('#project-dropdown')).toHaveClass(/open/);
+  });
+
   test('saves project and shows it in autocomplete after clicking Save', async ({ page }) => {
     await page.locator('#s-project').fill('saved-proj');
     await page.locator('#s-prod-branch').fill('release');
@@ -837,7 +864,7 @@ test.describe('config import/export', () => {
     expect(exportText).toContain('export-test');
   });
 
-  test('import restores settings', async ({ page, context }) => {
+  test('import restores settings', async ({ page }) => {
     const config = JSON.stringify({
       project: 'imported-proj',
       prodBranch: 'live',

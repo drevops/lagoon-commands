@@ -15,9 +15,7 @@
 [![Test Node.js](https://github.com/drevops/lagoon-commands/actions/workflows/test-nodejs.yml/badge.svg)](https://github.com/drevops/lagoon-commands/actions/workflows/test-nodejs.yml)
 ![GitHub release (latest by date)](https://img.shields.io/github/v/release/drevops/lagoon-commands)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/drevops/lagoon-commands/badge)](https://scorecard.dev/viewer/?uri=github.com/drevops/lagoon-commands)
-<!-- To show the OpenSSF Best Practices badge, register the project at https://www.bestpractices.dev, replace PROJECT_ID with its ID and move the badge out of this comment.
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/PROJECT_ID/badge)](https://www.bestpractices.dev/projects/PROJECT_ID)
--->
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17659/badge)](https://www.bestpractices.dev/projects/17659)
 
 </div>
 
@@ -25,6 +23,8 @@
 
 Single-page HTML application that generates ready-to-use Lagoon CLI commands
 with project-specific values pre-filled.
+
+Open the app at [lagoon-commands.drevops.com](https://lagoon-commands.drevops.com/), or download `index.html` from a [release](https://github.com/drevops/lagoon-commands/releases). Report a bug or request a feature in [GitHub issues](https://github.com/drevops/lagoon-commands/issues). To change the code, follow [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What it does
 
@@ -66,8 +66,20 @@ with all values substituted and ready to copy-paste.
 | `dev_branch`   | Development branch name      | `develop`   |
 | `github_repo`  | GitHub repository (org/name) | _(empty)_   |
 | `pr_prefix`    | PR environment prefix        | `pr-`       |
+| `ssh_port`     | SSH port, 1 to 65535         | `32222`     |
 | `tag`          | Pre-filter by tag            | _(none)_    |
 | `search`       | Pre-fill search query        | _(none)_    |
+
+The page pastes the settings into shell commands, so it ignores a query parameter that breaks its rule:
+
+- `project`: lowercase letters, digits and hyphens, starting with a letter or a digit
+- `prod_branch`, `dev_branch`: letters, digits and `_ . / @ + -`, starting with a letter, a digit or `_ . @ +`
+- `github_repo`: `owner/name`, each part made of letters, digits and `_ . -`
+- `pr_prefix`: letters, digits, `_` and `-`
+- `ssh_port`: a number from 1 to 65535 with no leading zero
+- `ssh_pattern`: letters, digits, `_ . / + @ -` and `{PROJECT}`, with an optional leading `$HOME/` or `~/`
+
+The share link leaves out a setting that breaks its rule. Values you type into the settings fields go into the commands as you typed them.
 
 ## Command categories
 
@@ -91,6 +103,15 @@ with all values substituted and ready to copy-paste.
 - ESLint + Stylelint
 
 ## Security
+
+Lagoon Command Generator runs in your browser and keeps your settings in its `localStorage`. Its only network request loads the Water.css stylesheet from jsDelivr. It handles each kind of outside input this way:
+
+- **Shared links:** the page accepts a URL parameter only when the value matches the rules in [Supported query parameters](#supported-query-parameters).
+- **Imported configuration:** the page imports only the keys that its export writes. A top-level setting of the wrong type leaves the stored value as it is. A wrong-type field inside an imported group, such as `setup` or `global`, falls back to its default.
+- **Rendered values:** branch names and other settings appear on the page as text, so they can't add markup.
+- **Content Security Policy:** the policy allows only the page's own script, by its hash. The stylesheet loads with a Subresource Integrity hash.
+
+The commands run in your shell with your Lagoon and SSH credentials. Read each command before you run it, especially when its values came from a link someone sent you.
 
 To report a vulnerability or verify a signed release, follow [SECURITY.md](SECURITY.md).
 

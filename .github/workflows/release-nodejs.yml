@@ -12,6 +12,7 @@ jobs:
   build:
     name: Build Node.js release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     permissions:
       contents: read
@@ -88,6 +89,7 @@ jobs:
     name: Publish Node.js release
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     # The signing key is a secret of this environment, so its protection rules
     # apply before the job can read the key.
@@ -180,9 +182,25 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          # A running Release Drafter sets its draft's tag back to its own guess.
-          for run in $(gh run list --workflow draft-release-notes.yml --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId' 2>/dev/null || true); do
-            gh run watch "${run}" > /dev/null || true
+          # Any running Release Drafter sets its draft's tag back to its own
+          # guess. A run that GitHub never starts stays queued, so all the runs
+          # share 1 wait of 10 minutes, and the release stops before touching
+          # the draft while one is still active. Each status is listed on its
+          # own, so older active runs are not cut off by the result limit.
+          deadline=$(( $(date +%s) + 600 ))
+          for active in queued in_progress waiting pending requested; do
+            for run in $(gh run list --workflow draft-release-notes.yml --status "${active}" --limit 100 --json databaseId --jq '.[].databaseId' 2>/dev/null || true); do
+              remaining=$(( deadline - $(date +%s) ))
+              status=124
+              if [ "${remaining}" -gt 0 ]; then
+                status=0
+                timeout "${remaining}" gh run watch "${run}" > /dev/null || status=$?
+              fi
+              if [ "${status}" = 124 ]; then
+                echo "::error::Release Drafter run ${run} is still active after 10 minutes and can rename the draft. Re-run this job after it finishes."
+                exit 1
+              fi
+            done
           done
 
           state="$(gh release view "${TAG}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' || echo 'none')"
@@ -192,11 +210,17 @@ jobs:
             exit 1
           fi
 
+          prerelease='false'
+          if [[ "${TAG}" == *-* ]]; then
+            prerelease='true'
+          fi
+
           # Release Drafter names its draft after the version it guesses, which
           # can differ from the pushed tag. A draft whose tag exists already
-          # belongs to another release.
+          # belongs to another release. A pre-release leaves the draft for the
+          # final release.
           draft=''
-          if [ "${state}" = 'none' ]; then
+          if [ "${state}" = 'none' ] && [ "${prerelease}" = 'false' ]; then
             for candidate in $(gh release list --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'); do
               if ! gh api "repos/${GH_REPO}/git/ref/tags/${candidate}" > /dev/null 2>&1; then
                 draft="${candidate}"
@@ -209,11 +233,6 @@ jobs:
             gh release edit "${draft}" --tag "${TAG}" --title "${TAG}"
           elif [ "${state}" = 'none' ]; then
             gh release create "${TAG}" --title "${TAG}" --generate-notes --draft --verify-tag
-          fi
-
-          prerelease='false'
-          if [[ "${TAG}" == *-* ]]; then
-            prerelease='true'
           fi
 
           # A release for an older version must not take "latest" from a newer one.
@@ -233,9 +252,23 @@ jobs:
 
           gh release upload "${TAG}" .release/* --clobber
 
+          expected="$(cd .release && stat -c '%n %s' -- * | sort)"
+          uploaded="$(gh release view "${TAG}" --json assets --jq '.assets[] | "\(.name) \(.size)"' | sort)"
+          if [ "${uploaded}" != "${expected}" ]; then
+            echo "::error::The assets on release '${TAG}' don't match the built assets."
+            printf 'Expected:\n%s\nUploaded:\n%s\n' "${expected}" "${uploaded}"
+            exit 1
+          fi
+
+          # The 'Full Changelog' link ends at the version Release Drafter
+          # guessed. A re-run finds the draft already renamed, so the link is
+          # rewritten from its own text rather than from the draft's tag. Other
+          # compare links in edited notes stay as they are.
           notes="$(gh release view "${TAG}" --json body --jq .body)"
-          if [ -n "${draft}" ]; then
-            notes="${notes//...${draft}/...${TAG}}"
+          link="$(grep -oE '\*\*Full Changelog\*\*: https://github\.com/[^ )]+/compare/[^ )]+\.\.\.[^ )]+' <<< "${notes}" | tail -n 1 || true)"
+          if [ -n "${link}" ]; then
+            fixed="${link%...*}...${TAG}"
+            notes="${notes//"${link}"/"${fixed}"}"
           fi
           printf '%s\n' "${notes}" > "${RUNNER_TEMP}/notes.md"
 
@@ -250,6 +283,7 @@ jobs:
     # version published after a newer one leaves the site as it is.
     if: needs.publish.outputs.latest == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     permissions:
       contents: read # Read the current latest release.

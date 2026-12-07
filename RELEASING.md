@@ -77,7 +77,7 @@ To have a reviewer approve each release before a workflow reads the key, add **R
 
 ### GitHub Pages site
 
-`Release Node.js` writes the tag into the footer of `index.html` and attaches that `index.html` to the release. Its checksum and attestation go in `lagoon-commands-nodejs-TAG.sha256` and `lagoon-commands-nodejs-TAG.intoto.jsonl`. Then the workflow publishes the release.
+`Release Node.js` writes the tag into the footer of `index.html` and attaches that `index.html` to the release. Its checksum and attestation go in `lagoon-commands-nodejs-TAG.sha256` and `lagoon-commands-nodejs-TAG.intoto.jsonl`. The workflow checks that the release holds every file it built, then publishes the release.
 
 After the release is published, the workflow deploys the same `index.html` to GitHub Pages when the release is the latest. A pre-release, or an older version published after a newer one, leaves the site on the latest release. `package.json` sets `"private": true`, so nothing goes to npm.
 
@@ -107,7 +107,7 @@ Before the first release, set up [release signing](#release-signing). To release
 
 4. On the **Actions** tab, open each release workflow's run for the tag. Confirm that every run passes and that everything in [What a release publishes](#what-a-release-publishes) is published. To recover a canceled or failed run, click **Re-run failed jobs**. After the release is published, **Re-run all jobs** stops at **Publish Node.js release** and skips the GitHub Pages deploy.
 
-To release a pre-release, set a version with a suffix, such as `npm version 1.2.3-rc.1`. `Release Node.js` marks its GitHub release as a pre-release and leaves GitHub Pages on the latest release.
+To release a pre-release, set a version with a suffix, such as `npm version 1.2.3-rc.1`. `Release Node.js` marks its GitHub release as a pre-release and leaves GitHub Pages on the latest release. The pre-release gets its own notes, so the draft stays for the final release.
 
 ## Change the release process
 

@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-e8fCqkFbfqFOxJQKprGTGO9I3e5kI5cGiG9aHMIuwCQ='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Lagoon Command Generator</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/dark.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2.1.1/out/dark.min.css" integrity="sha384-cJBdsSYaB37lARFjqUmJVoGdRQaQndlSkVAOB0QSVMzFhBAQ6Aymcu3PIkS8CkWl" crossorigin="anonymous">
   <style>
     :root {
       --tag-auth: #6366f1;
@@ -302,7 +303,7 @@
         <label for="s-ssh-pattern">SSH Key Pattern <span style="color:#64748b;font-weight:normal">(use <code style="font-size:0.75rem;background:#1e293b;padding:0.05rem 0.3rem;border-radius:3px">{PROJECT}</code> as placeholder)</span></label>
         <input type="text" id="s-ssh-pattern" placeholder="$HOME/.ssh/deploy_plus_{PROJECT}_lagoon_at_acme_com" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
         <div style="font-size:0.75rem;color:#64748b;margin-top:0.2rem">Resolved: <span id="s-ssh-preview" style="color:#7dd3fc;font-family:monospace;cursor:pointer" title="Click to copy"></span><svg id="ssh-preview-copy-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:0.3rem;vertical-align:middle;cursor:pointer;display:none" title="Click to copy"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
-        <button class="collapsible-toggle" style="margin-top:0.3rem" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+        <button class="collapsible-toggle" style="margin-top:0.3rem">
           <span class="chevron"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
           Generate SSH deploy key
         </button>
@@ -375,7 +376,7 @@
     </div>
     <label for="g-ssh-pattern">Default SSH Key Pattern <span style="color:#64748b;font-weight:normal">(use <code style="font-size:0.75rem;background:#1e293b;padding:0.05rem 0.3rem;border-radius:3px">{PROJECT}</code> as placeholder)</span></label>
     <input type="text" id="g-ssh-pattern" placeholder="$HOME/.ssh/deploy_plus_{PROJECT}_lagoon_at_acme_com" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
-    <button class="collapsible-toggle" style="margin-top:1rem" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+    <button class="collapsible-toggle" style="margin-top:1rem">
       <span class="chevron"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
       Import / Export Configuration
     </button>
@@ -389,7 +390,7 @@
       <textarea id="config-import" rows="4" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:0.72rem;background:#020617;border:1px solid #1e293b;border-radius:6px;padding:0.5rem 0.65rem;color:#e2e8f0;resize:vertical" placeholder="Paste configuration JSON here..."></textarea>
       <button id="config-import-btn" style="margin-top:0.3rem;font-size:0.78rem;padding:0.35rem 0.75rem;background:#1e293b;border:1px solid #334155;border-radius:4px;color:#94a3b8;cursor:pointer">Import</button>
     </div>
-    <button class="collapsible-toggle" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+    <button class="collapsible-toggle">
       <span class="chevron"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
       Clear All Data
     </button>
@@ -661,6 +662,7 @@ const state = {
 
 // ─── Persistence ───────────────────────────────────────────────────────────
 var LS_KEYS = ['project', 'sshKeyPattern', 'prodBranch', 'devBranch', 'githubRepo', 'prPrefix', 'sshPort', 'useCustomSsh', 'inlineParams', 'setup', 'projects', 'global'];
+var IMPORT_TYPES = { project: 'string', sshKeyPattern: 'string', prodBranch: 'string', devBranch: 'string', githubRepo: 'string', prPrefix: 'string', sshPort: 'string', useCustomSsh: 'boolean', inlineParams: 'object', setup: 'object', projects: 'object', global: 'object' };
 
 function lsSet(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (_e) {}
@@ -687,32 +689,69 @@ function saveToLS() {
   lsSet('setup', state.setup);
 }
 
+// An imported configuration can hold any JSON type under any key, so every
+// stored value is checked against the type the page expects. Maps are built
+// with 'Object.fromEntries()', so a '__proto__' key stays an own property.
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function pickTyped(source, types) {
+  if (!isPlainObject(source)) return {};
+  return Object.fromEntries(Object.keys(types).filter(function(k) {
+    return Object.prototype.hasOwnProperty.call(source, k) && typeof source[k] === types[k];
+  }).map(function(k) { return [k, source[k]]; }));
+}
+
+function pickEntries(source, accept) {
+  if (!isPlainObject(source)) return {};
+  return Object.fromEntries(Object.entries(source).filter(function(entry) { return accept(entry[1]); }));
+}
+
+function lsGetString(key) {
+  var v = lsGet(key, '');
+  return typeof v === 'string' ? v : '';
+}
+
+var SETUP_TYPES = { branchesCustom: 'string', envLimit: 'number', prodEnv: 'string', prDeploy: 'boolean', autoIdle: 'boolean' };
+
+// '_dbOverride' is the only boolean inline setting; the rest are strings.
+function isInlineSetting(entry) {
+  return typeof entry[1] === (entry[0] === '_dbOverride' ? 'boolean' : 'string');
+}
+
+function loadInlineParams() {
+  var raw = pickEntries(lsGet('inlineParams', {}), isPlainObject);
+  return Object.fromEntries(Object.entries(raw).map(function(entry) {
+    return [entry[0], isPlainObject(entry[1]) ? Object.fromEntries(Object.entries(entry[1]).filter(isInlineSetting)) : {}];
+  }));
+}
+
 function loadFromLS() {
-  state.project = lsGet('project', '');
-  state.sshKeyPattern = lsGet('sshKeyPattern', '');
-  state.prodBranch = lsGet('prodBranch', '');
-  state.devBranch = lsGet('devBranch', '');
-  state.githubRepo = lsGet('githubRepo', '');
-  state.prPrefix = lsGet('prPrefix', '');
-  state.sshPort = lsGet('sshPort', '');
-  state.useCustomSsh = lsGet('useCustomSsh', false);
-  state.inlineParams = lsGet('inlineParams', {});
+  state.project = lsGetString('project');
+  state.sshKeyPattern = lsGetString('sshKeyPattern');
+  state.prodBranch = lsGetString('prodBranch');
+  state.devBranch = lsGetString('devBranch');
+  state.githubRepo = lsGetString('githubRepo');
+  state.prPrefix = lsGetString('prPrefix');
+  state.sshPort = lsGetString('sshPort');
+  state.useCustomSsh = lsGet('useCustomSsh', false) === true;
+  state.inlineParams = loadInlineParams();
   var savedSetup = lsGet('setup', null);
-  if (savedSetup) {
-    if (savedSetup.branches) state.setup.branches = Object.assign(state.setup.branches, savedSetup.branches);
-    if (savedSetup.branchesCustom !== undefined) state.setup.branchesCustom = savedSetup.branchesCustom;
-    if (savedSetup.envLimit !== undefined) state.setup.envLimit = savedSetup.envLimit;
-    if (savedSetup.prodEnv !== undefined) state.setup.prodEnv = savedSetup.prodEnv;
-    if (savedSetup.prDeploy !== undefined) state.setup.prDeploy = savedSetup.prDeploy;
-    if (savedSetup.autoIdle !== undefined) state.setup.autoIdle = savedSetup.autoIdle;
-  }
+  var branches = pickTyped(isPlainObject(savedSetup) ? savedSetup.branches : null, Object.fromEntries(Object.keys(state.setup.branches).map(function(k) { return [k, 'boolean']; })));
+  Object.assign(state.setup.branches, branches);
+  Object.assign(state.setup, pickTyped(savedSetup, SETUP_TYPES));
 }
 
 // ─── Saved projects ─────────────────────────────────────────────────────────
 var LS_PROJECTS_KEY = 'projects';
+var PROJECT_TYPES = { sshKeyPattern: 'string', prodBranch: 'string', devBranch: 'string', githubRepo: 'string', prPrefix: 'string', sshPort: 'string', useCustomSsh: 'boolean' };
 
 function loadSavedProjects() {
-  try { return JSON.parse(localStorage.getItem(LS_PROJECTS_KEY) || '{}'); } catch (_e) { return {}; }
+  var raw;
+  try { raw = JSON.parse(localStorage.getItem(LS_PROJECTS_KEY) || '{}'); } catch (_e) { return {}; }
+  var projects = pickEntries(raw, isPlainObject);
+  return Object.fromEntries(Object.entries(projects).map(function(entry) { return [entry[0], pickTyped(entry[1], PROJECT_TYPES)]; }));
 }
 
 function saveProject() {
@@ -882,13 +921,13 @@ function sha1Hex(input) {
       w[t] = (bytes[chunk + t * 4] << 24) | (bytes[chunk + t * 4 + 1] << 16) | (bytes[chunk + t * 4 + 2] << 8) | bytes[chunk + t * 4 + 3];
     }
 
-    for (var t = 16; t < 80; t++) {
+    for (t = 16; t < 80; t++) {
       w[t] = rotateLeft32(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
     }
 
     var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4];
 
-    for (var t = 0; t < 80; t++) {
+    for (t = 0; t < 80; t++) {
       var f, k;
 
       if (t < 20) {
@@ -1043,6 +1082,14 @@ function matchesTag(cmd, tag) {
 }
 
 // ─── Render ────────────────────────────────────────────────────────────────
+// Branch names can come from a shared link, so they are inserted as text.
+function appendEnvLabel(button, label, branch) {
+  var code = document.createElement('code');
+  code.textContent = branch;
+  button.appendChild(document.createTextNode(label + ' '));
+  button.appendChild(code);
+}
+
 function buildCard(cmd) {
   const div = document.createElement('div');
   div.className = 'cmd-card';
@@ -1208,12 +1255,12 @@ function buildCard(cmd) {
     if (!noProd) {
       prodBtn = document.createElement('button');
       prodBtn.className = 'env-btn' + (envType === 'prod' ? ' active' : '');
-      prodBtn.innerHTML = 'Production <code>' + getEffective('prodBranch', 'main') + '</code>';
+      appendEnvLabel(prodBtn, 'Production', getEffective('prodBranch', 'main'));
     }
 
     var devBtn = document.createElement('button');
     devBtn.className = 'env-btn' + (envType === 'dev' ? ' active' : '');
-    devBtn.innerHTML = 'Development <code>' + getEffective('devBranch', 'develop') + '</code>';
+    appendEnvLabel(devBtn, 'Development', getEffective('devBranch', 'develop'));
 
     var customBtn = document.createElement('button');
     customBtn.className = 'env-btn' + (envType === 'custom' ? ' active' : '');
@@ -1591,9 +1638,12 @@ function bindSettingsInputs() {
   // Project name autocomplete
   var projInput = document.getElementById('s-project');
   var projDropdown = document.getElementById('project-dropdown');
-  projInput.addEventListener('focus', function() { showProjectDropdown(projInput.value); });
+  // The blur delay lets a click on a dropdown item land first. A focus that
+  // comes back within the delay cancels the pending close.
+  var closeTimer = null;
+  projInput.addEventListener('focus', function() { clearTimeout(closeTimer); showProjectDropdown(projInput.value); });
   projInput.addEventListener('input', function() { showProjectDropdown(projInput.value); });
-  projInput.addEventListener('blur', function() { setTimeout(function() { projDropdown.classList.remove('open'); }, 150); });
+  projInput.addEventListener('blur', function() { closeTimer = setTimeout(function() { projDropdown.classList.remove('open'); }, 150); });
   renderSshKeyTypes();
   updateSshPreview();
 }
@@ -1689,15 +1739,43 @@ document.querySelectorAll('.tag-filter-btn').forEach(function(btn) {
   });
 });
 
+// ─── Collapsible sections ──────────────────────────────────────────────────
+document.querySelectorAll('.collapsible-toggle').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    btn.classList.toggle('open');
+    btn.nextElementSibling.classList.toggle('open');
+  });
+});
+
 // ─── Query parameter support ────────────────────────────────────────────
-// Supported: ?project=name&ssh_key=path&prod_branch=main&dev_branch=develop&github_repo=org/name&pr_prefix=pr-&ssh_port=32222&tag=ssh&search=deploy
+// Supported: ?project=name&ssh_pattern=path&prod_branch=main&dev_branch=develop&github_repo=org/name&pr_prefix=pr-&ssh_port=32222&tag=ssh&search=deploy
+// A shared link is untrusted and its values are pasted into shell commands, so
+// each value must match a pattern without shell metacharacters. A value that
+// does not match is ignored.
+var URL_PARAM_PATTERNS = {
+  project: /^[a-z0-9][a-z0-9-]*$/,
+  ssh_pattern: /^((\$HOME|~)\/)?([A-Za-z0-9_./+@-]|\{PROJECT\})+$/,
+  prod_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_./@+-]*$/,
+  dev_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_./@+-]*$/,
+  github_repo: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
+  pr_prefix: /^[A-Za-z0-9_-]+$/,
+  ssh_port: /^[1-9][0-9]{0,4}$/
+};
+
+function isValidUrlParam(key, value) {
+  if (!Object.prototype.hasOwnProperty.call(URL_PARAM_PATTERNS, key)) return false;
+  if (!URL_PARAM_PATTERNS[key].test(value)) return false;
+  if (key === 'ssh_port') return Number(value) <= 65535;
+  return true;
+}
+
 function loadFromURL() {
   var params = new URLSearchParams(window.location.search);
   var mapping = { project: 'project', ssh_pattern: 'sshKeyPattern', prod_branch: 'prodBranch', dev_branch: 'devBranch', github_repo: 'githubRepo', pr_prefix: 'prPrefix', ssh_port: 'sshPort' };
   var hasUrlParams = false;
   Object.keys(mapping).forEach(function(urlKey) {
     var val = params.get(urlKey);
-    if (val) { state[mapping[urlKey]] = val; hasUrlParams = true; }
+    if (val && isValidUrlParam(urlKey, val)) { state[mapping[urlKey]] = val; hasUrlParams = true; }
   });
   var tag = params.get('tag');
   if (tag) state.activeTag = tag;
@@ -1710,13 +1788,18 @@ function loadFromURL() {
 function generateShareLink() {
   var base = window.location.origin + window.location.pathname;
   var params = new URLSearchParams();
-  if (state.project) params.set('project', state.project);
-  if (state.sshKeyPattern && state.sshKeyPattern !== DEFAULT_SSH_PATTERN) params.set('ssh_pattern', state.sshKeyPattern);
-  if (state.prodBranch && state.prodBranch !== 'main') params.set('prod_branch', state.prodBranch);
-  if (state.devBranch && state.devBranch !== 'develop') params.set('dev_branch', state.devBranch);
-  if (state.githubRepo) params.set('github_repo', state.githubRepo);
-  if (state.prPrefix && state.prPrefix !== 'pr-') params.set('pr_prefix', state.prPrefix);
-  if (state.sshPort && state.sshPort !== '32222') params.set('ssh_port', state.sshPort);
+  // A value that loadFromURL() would ignore is left out of the link.
+  function setValid(key, value) {
+    var trimmed = value.trim();
+    if (isValidUrlParam(key, trimmed)) params.set(key, trimmed);
+  }
+  if (state.project) setValid('project', state.project);
+  if (state.sshKeyPattern && state.sshKeyPattern !== DEFAULT_SSH_PATTERN) setValid('ssh_pattern', state.sshKeyPattern);
+  if (state.prodBranch && state.prodBranch !== 'main') setValid('prod_branch', state.prodBranch);
+  if (state.devBranch && state.devBranch !== 'develop') setValid('dev_branch', state.devBranch);
+  if (state.githubRepo) setValid('github_repo', state.githubRepo);
+  if (state.prPrefix && state.prPrefix !== 'pr-') setValid('pr_prefix', state.prPrefix);
+  if (state.sshPort && state.sshPort !== '32222') setValid('ssh_port', state.sshPort);
   if (state.activeTag) params.set('tag', state.activeTag);
   var qs = params.toString();
   return qs ? base + '?' + qs : base;
@@ -1785,8 +1868,10 @@ document.getElementById('ssh-preview-copy-icon').addEventListener('click', copyS
 // ─── Global settings ────────────────────────────────────────────────────────
 var LS_GLOBAL_KEY = 'global';
 
+var GLOBAL_TYPES = { prodBranch: 'string', devBranch: 'string', prPrefix: 'string', sshPort: 'string', sshPattern: 'string' };
+
 function loadGlobalSettings() {
-  try { return JSON.parse(localStorage.getItem(LS_GLOBAL_KEY) || '{}'); } catch (_e) { return {}; }
+  try { return pickTyped(JSON.parse(localStorage.getItem(LS_GLOBAL_KEY) || '{}'), GLOBAL_TYPES); } catch (_e) { return {}; }
 }
 
 function saveGlobalSettings(settings) {
@@ -1893,16 +1978,32 @@ document.getElementById('config-export-copy').addEventListener('click', function
 document.getElementById('config-import-btn').addEventListener('click', function() {
   var raw = document.getElementById('config-import').value.trim();
   if (!raw) return;
+  var data;
   try {
-    var data = JSON.parse(raw);
-    if (!confirm('Import this configuration? This will overwrite current settings.')) return;
-    Object.keys(data).forEach(function(k) {
-      localStorage.setItem(k, JSON.stringify(data[k]));
-    });
-    location.reload();
+    data = JSON.parse(raw);
   } catch (_e) {
     alert('Invalid JSON. Please check the pasted data.');
+    return;
   }
+
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    alert('Invalid configuration. Paste the JSON object that the export shows.');
+    return;
+  }
+
+  if (!confirm('Import this configuration? This will overwrite current settings.')) return;
+
+  // Only the keys that the export writes are imported. A top-level value of
+  // the wrong type leaves the stored setting as it is; a wrong-type field
+  // inside an imported object is dropped when the page loads it.
+  LS_KEYS.forEach(function(k) {
+    if (!Object.prototype.hasOwnProperty.call(data, k)) return;
+    var expected = IMPORT_TYPES[k];
+    var v = data[k];
+    if (expected === 'object' ? !isPlainObject(v) : typeof v !== expected) return;
+    localStorage.setItem(k, JSON.stringify(v));
+  });
+  location.reload();
 });
 
 renderAll();
