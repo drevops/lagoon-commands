@@ -252,6 +252,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
+      contents: read # Read the current latest release.
       pages: write # Deploy the site to GitHub Pages.
       id-token: write # Verify the deployment's origin to GitHub Pages.
 
@@ -264,6 +265,20 @@ jobs:
       cancel-in-progress: false
 
     steps:
+      # A re-run of an older release's deploy keeps its saved 'latest' output,
+      # so the current latest release is read again here.
+      - name: Check the release is still the latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          current="$(gh api "repos/${GH_REPO}/releases/latest" --jq .tag_name)"
+          if [ "${current}" != "${TAG}" ]; then
+            echo "::error::Release '${TAG}' is no longer the latest release ('${current}' is), so GitHub Pages keeps serving '${current}'."
+            exit 1
+          fi
+
       - name: Download release assets
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

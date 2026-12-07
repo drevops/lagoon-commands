@@ -15,7 +15,7 @@ Everything lives in `index.html`:
 - **HTML** - settings panel, search and filter bar, tag filter pills, export variables block and command cards container
 - **JavaScript** - command definitions array, rendering, filtering (text search and tag pills), localStorage persistence, URL query parameter pre-fill, share link generation, regex validation for branch patterns and copy-to-clipboard
 
-Commands are defined as data objects with `title`, `cmd`, `tags` and optional inline controls (checkboxes, inputs). The render loop builds cards, substitutes `$PROJECT_NAME` and the other values, and wires up copy buttons.
+Commands are defined as data objects with `title`, `tpl` (with variants such as `tplBranch` and `tplPr`), `tags` and optional inline controls (checkboxes, inputs). The render loop builds cards, substitutes `{{PROJECT}}` and the other `{{...}}` template variables, and wires up copy buttons.
 
 ## Development
 
