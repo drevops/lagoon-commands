@@ -464,6 +464,20 @@ test.describe('setup inline controls', () => {
     expect(text).toContain('main');
   });
 
+  test('custom branch pattern shows whether the regex is valid', async ({ page }) => {
+    await page.locator('.tag-filter-btn[data-tag="setup"]').click();
+    const branchCard = page.locator('.cmd-card', { hasText: 'Set deployable branches' });
+    const pattern = branchCard.locator('input[placeholder="custom/.*"]');
+    const icon = branchCard.locator('span[title$="regex"], span[title^="Invalid regex"]');
+
+    await pattern.fill('custom/.*');
+    await expect(icon).toHaveAttribute('title', 'Valid regex');
+    await expect(branchCard.locator('.cmd-code')).toContainText('custom/.*');
+
+    await pattern.fill('custom/(');
+    await expect(icon).toHaveAttribute('title', /^Invalid regex/);
+  });
+
   test('env limit control updates the command', async ({ page }) => {
     await page.locator('.tag-filter-btn[data-tag="setup"]').click();
     const limitCard = page.locator('.cmd-card', { hasText: 'Set environment limit' });

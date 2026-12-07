@@ -24,6 +24,8 @@
 Single-page HTML application that generates ready-to-use Lagoon CLI commands
 with project-specific values pre-filled.
 
+Open the app at [lagoon-commands.drevops.com](https://lagoon-commands.drevops.com/), or download `index.html` from a [release](https://github.com/drevops/lagoon-commands/releases). Report a bug or request a feature in [GitHub issues](https://github.com/drevops/lagoon-commands/issues). To change the code, follow [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## What it does
 
 Enter your project name and settings once — get every Lagoon command you need

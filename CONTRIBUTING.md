@@ -20,6 +20,7 @@ To fix the ESLint and Stylelint issues that the linters report, run `npm run lin
 Follow these rules for every pull request:
 
 - Open the pull request against `main`.
+- Follow the coding standard that ESLint and Stylelint enforce. `npm run lint` must report 0 errors.
 - Add tests with every feature and every bug fix. A test for a bug fix fails without the fix.
 - For code that validates or transforms input, add a property-based test with [fast-check](https://fast-check.dev), as in `tests/property.spec.js`.
 - After you change the script in `index.html`, update its `sha256-` hash in the page's `Content-Security-Policy` meta tag. The failing `allows exactly the inline scripts in the page by hash` test prints the new hash.
