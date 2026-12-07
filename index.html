@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-BGiIUVvXINEhQKuJJnq9I06e7L+Z+D7g693sr3jq1Mc='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-lbTP1gj/p0CUbpucnBW72ePCpIvPnODfIp5enb/07XM='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>Lagoon Command Generator</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2.1.1/out/dark.min.css" integrity="sha384-cJBdsSYaB37lARFjqUmJVoGdRQaQndlSkVAOB0QSVMzFhBAQ6Aymcu3PIkS8CkWl" crossorigin="anonymous">
   <style>
@@ -1750,9 +1750,9 @@ document.querySelectorAll('.collapsible-toggle').forEach(function(btn) {
 // does not match is ignored.
 var URL_PARAM_PATTERNS = {
   project: /^[a-z0-9][a-z0-9-]*$/,
-  ssh_pattern: /^(\$HOME|~)?([A-Za-z0-9_.\/+@-]|\{PROJECT\})+$/,
-  prod_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_.\/@+-]*$/,
-  dev_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_.\/@+-]*$/,
+  ssh_pattern: /^(\$HOME|~)?([A-Za-z0-9_./+@-]|\{PROJECT\})+$/,
+  prod_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_./@+-]*$/,
+  dev_branch: /^[A-Za-z0-9_.@+][A-Za-z0-9_./@+-]*$/,
   github_repo: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
   pr_prefix: /^[A-Za-z0-9_-]+$/,
   ssh_port: /^[1-9][0-9]{0,4}$/

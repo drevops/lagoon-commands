@@ -837,7 +837,7 @@ test.describe('config import/export', () => {
     expect(exportText).toContain('export-test');
   });
 
-  test('import restores settings', async ({ page, context }) => {
+  test('import restores settings', async ({ page }) => {
     const config = JSON.stringify({
       project: 'imported-proj',
       prodBranch: 'live',
