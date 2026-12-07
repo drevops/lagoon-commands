@@ -21,12 +21,16 @@ Follow these rules for every pull request:
 
 - Open the pull request against `main`.
 - Add tests with every feature and every bug fix. A test for a bug fix fails without the fix.
+- For code that validates or transforms input, add a property-based test with [fast-check](https://fast-check.dev), as in `tests/property.spec.js`.
+- After you change the script in `index.html`, update its `sha256-` hash in the page's `Content-Security-Policy` meta tag. The failing `allows exactly the inline scripts in the page by hash` test prints the new hash.
 - Make every check on the pull request pass. The `main` branch ruleset blocks the merge until they do.
 
-The checks come from these workflows:
+The `main` branch ruleset requires these checks:
 
-- `Test Node.js`
-- `Audit`, which scans the code with CodeQL
+- `Node.js 20, ubuntu-latest`, `Node.js 22, ubuntu-latest` and `Node.js 24, ubuntu-latest` from the `Test Node.js` workflow, which runs the tests on each version and the linters on Node.js 24
+- `Audit` from the `Audit` workflow, which runs OpenSSF Scorecard
+- `Security` from the `Audit` workflow, which scans the code with CodeQL
+- `CodeQL`, which fails on a new CodeQL alert of error severity or a security alert of high or critical severity
 
 To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of opening a pull request.
 

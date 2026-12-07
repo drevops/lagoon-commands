@@ -66,8 +66,11 @@ with all values substituted and ready to copy-paste.
 | `dev_branch`   | Development branch name      | `develop`   |
 | `github_repo`  | GitHub repository (org/name) | _(empty)_   |
 | `pr_prefix`    | PR environment prefix        | `pr-`       |
+| `ssh_port`     | SSH port, 1 to 65535         | `32222`     |
 | `tag`          | Pre-filter by tag            | _(none)_    |
 | `search`       | Pre-fill search query        | _(none)_    |
+
+The page pastes these values into shell commands, so it ignores a value with a shell metacharacter, such as `;`, `$(` or a space. A project name takes lowercase letters, digits and hyphens. A branch takes letters, digits and `_ . / @ + -`. It can't start with a hyphen. An SSH key path can start with `$HOME` or `~` and can hold `{PROJECT}`.
 
 ## Command categories
 
@@ -91,6 +94,15 @@ with all values substituted and ready to copy-paste.
 - ESLint + Stylelint
 
 ## Security
+
+Lagoon Command Generator runs in your browser and keeps your settings in its `localStorage`. Its only network request loads the Water.css stylesheet from jsDelivr. It handles each kind of outside input this way:
+
+- **Shared links:** the page accepts a URL parameter only when the value matches the rules in [Supported query parameters](#supported-query-parameters).
+- **Imported configuration:** the page imports only the keys that its export writes and ignores a setting of the wrong type.
+- **Rendered values:** branch names and other settings appear on the page as text, so they can't add markup.
+- **Content Security Policy:** the policy allows only the page's own script, by its hash. The stylesheet loads with a Subresource Integrity hash.
+
+The commands run in your shell with your Lagoon and SSH credentials. Read each command before you run it, especially when its values came from a link someone sent you.
 
 To report a vulnerability or verify a signed release, follow [SECURITY.md](SECURITY.md).
 
